@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>横スクロールRPG</title>
+
+<style>
+
+body{
+margin:0;
+background:black;
+color:white;
+font-family:monospace;
+text-align:center;
+}
+
+#game{
+width:900px;
+height:400px;
+margin:auto;
+background:#222;
+position:relative;
+overflow:hidden;
+border:3px solid white;
+}
+
+#player{
+position:absolute;
+font-size:32px;
+}
+
+.enemy{
+position:absolute;
+font-size:26px;
+}
+
+.shop{
+position:absolute;
+font-size:34px;
+}
+
+#battle{
+display:none;
+position:absolute;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:black;
+}
+
+button{
+font-size:18px;
+margin:5px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h2>横スクロールRPG</h2>
+
+<div id="game">
+
+<div id="player">🧑</div>
+
+<div class="enemy" style="left:600px;top:330px;">(・ω・)スライム</div>
+<div class="enemy" style="left:1200px;top:330px;">(｀・ω・´)ゴブリン</div>
+<div class="enemy" style="left:1800px;top:330px;">(💀)ドラゴン</div>
+
+<div id="shopNPC" class="shop" style="left:900px;top:330px;">🏪</div>
+
+<div id="battle">
+
+<h2 id="enemyName"></h2>
+<p id="battleText"></p>
+
+<button onclick="attack()">攻撃</button>
+<button onclick="run()">逃げる</button>
+
+</div>
+
+</div>
+
+<p id="status"></p>
+
+<button onclick="enterShop()">店に入る</button>
+
+<script>
+
+let player=document.getElementById("player")
+
+let x=100
+let y=330
+
+let keys={}
+
+let hp=100
+let maxhp=100
+let atk=10
+let gold=50
+let weapon="なし"
+
+let enemyHP=0
+let enemyATK=0
+let enemyName=""
+
+let inBattle=false
+let nearShop=false
+
+document.addEventListener("keydown",e=>keys[e.key]=true)
+document.addEventListener("keyup",e=>keys[e.key]=false)
+
+function update(){
+
+if(!inBattle){
+
+if(keys["ArrowRight"]) x+=4
+if(keys["ArrowLeft"]) x-=4
+
+}
+
+player.style.left=x+"px"
+player.style.top=y+"px"
+
+checkEnemy()
+checkShop()
+updateStatus()
+
+requestAnimationFrame(update)
+
+}
+
+function checkEnemy(){
+
+document.querySelectorAll(".enemy").forEach(e=>{
+
+let ex=parseInt(e.style.left)
+
+if(Math.abs(x-ex)<40 && !inBattle){
+
+startBattle(e.innerText)
+
+}
+
+})
+
+}
+
+function checkShop(){
+
+let shop=document.getElementById("shopNPC")
+let sx=parseInt(shop.style.left)
+
+nearShop=Math.abs(x-sx)<60
+
+}
+
+function enterShop(){
+
+if(!nearShop){
+
+alert("店の近くにいない！")
+return
+
+}
+
+let choice=prompt(
+"武器屋\nG:"+gold+
+"\n\n1 斬魄刀 (100G ATK25)\n2 和道一文字 (300G ATK50)\n3 出る"
+)
+
+if(choice==1 && gold>=100){
+
+gold-=100
+atk=25
+weapon="斬魄刀"
+alert("斬魄刀を装備した！")
+
+}
+
+if(choice==2 && gold>=300){
+
+gold-=300
+atk=50
+weapon="和道一文字"
+alert("和道一文字を装備した！")
+
+}
+
+}
+
+function startBattle(name){
+
+inBattle=true
+
+document.getElementById("battle").style.display="block"
+
+enemyName=name
+
+if(name.includes("スライム")){
+enemyHP=30
+enemyATK=5
+}
+
+if(name.includes("ゴブリン")){
+enemyHP=60
+enemyATK=8
+}
+
+if(name.includes("ドラゴン")){
+enemyHP=150
+enemyATK=20
+}
+
+document.getElementById("enemyName").innerText=name
+document.getElementById("battleText").innerText="敵が現れた！"
+
+}
+
+function attack(){
+
+let critical=Math.random()<0.05
+
+let damage=atk
+
+if(critical){
+damage=atk*2
+}
+
+enemyHP-=damage
+
+if(critical){
+document.getElementById("battleText").innerText=
+"⚡会心の一撃！ "+damage+"ダメージ"
+}else{
+document.getElementById("battleText").innerText=
+damage+"ダメージ"
+}
+
+if(enemyHP<=0){
+
+gold+=50
+
+setTimeout(()=>{
+document.getElementById("battleText").innerText="敵を倒した！ 50G獲得"
+},500)
+
+setTimeout(endBattle,1200)
+
+return
+}
+
+setTimeout(()=>{
+
+hp-=enemyATK
+
+document.getElementById("battleText").innerText+=
+"\n"+enemyName+"の攻撃！ "+enemyATK+"ダメージ"
+
+if(hp<=0){
+alert("ゲームオーバー")
+location.reload()
+}
+
+},500)
+
+}
+
+function run(){
+
+document.getElementById("battleText").innerText="逃げた！"
+
+setTimeout(endBattle,500)
+
+}
+
+function endBattle(){
+
+document.getElementById("battle").style.display="none"
+inBattle=false
+
+}
+
+function updateStatus(){
+
+document.getElementById("status").innerText=
+"HP:"+hp+"/"+maxhp+
+"  ATK:"+atk+
+"  武器:"+weapon+
+"  G:"+gold+
+(nearShop?"  店が近い":"")
+}
+
+update()
+
+</script>
+
+</body>
+</html>
